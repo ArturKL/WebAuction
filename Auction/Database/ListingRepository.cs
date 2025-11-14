@@ -15,7 +15,7 @@ public class ListingRepository : IListingRepository
 
     public async Task<IEnumerable<ListingRow>> ListAsync(ListingFilter filter, CancellationToken ct)
     {
-        var sql = new StringBuilder(@"SELECT id, seller_id, title, description, get_current_price(id), end_time, status 
+        var sql = new StringBuilder(@"SELECT id, seller_id, title, description, get_current_price(id), starting_price, end_time, status 
                                       FROM listings WHERE 1=1");
         var parameters = new List<NpgsqlParameter>();
 
@@ -91,9 +91,10 @@ public class ListingRepository : IListingRepository
                 SellerId = rd.GetInt32(1),
                 Title = rd.GetString(2),
                 Description = rd.GetString(3),
-                CurrentPrice = rd.GetDecimal(4),
-                EndTime = rd.GetDateTime(5),
-                Status = rd.GetString(6)
+                CurrentPrice = rd.IsDBNull(4) ? null : rd.GetDecimal(4),
+                StartingPrice = rd.GetDecimal(5),
+                EndTime = rd.GetDateTime(6),
+                Status = rd.GetString(7)
             });
         }
 
@@ -102,7 +103,7 @@ public class ListingRepository : IListingRepository
 
     public async Task<ListingRow?> GetByIdAsync(int id, CancellationToken ct)
     {
-        const string sql = @"SELECT id, seller_id, title, description, get_current_price(id), end_time, status 
+        const string sql = @"SELECT id, seller_id, title, description, get_current_price(id), starting_price, end_time, status 
                              FROM listings WHERE id = @id";
         await using var conn = await _ds.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
@@ -120,9 +121,10 @@ public class ListingRepository : IListingRepository
             SellerId = rd.GetInt32(1),
             Title = rd.GetString(2),
             Description = rd.GetString(3),
-            CurrentPrice = rd.GetDecimal(4),
-            EndTime = rd.GetDateTime(5),
-            Status = rd.GetString(6)
+            CurrentPrice = rd.IsDBNull(4) ? null : rd.GetDecimal(4),
+            StartingPrice = rd.GetDecimal(5),
+            EndTime = rd.GetDateTime(6),
+            Status = rd.GetString(7)
         };
     }
 
@@ -131,7 +133,7 @@ public class ListingRepository : IListingRepository
         const string sql = @"INSERT INTO listings 
             (seller_id, title, description, starting_price, end_time, status)
             VALUES (@sellerId, @title, @description, @price, @end, 'active')
-            RETURNING id, seller_id, title, description, starting_price, end_time, status";
+            RETURNING id, seller_id, title, description, get_current_price(id), starting_price, end_time, status";
         await using var conn = await _ds.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("sellerId", create.SellerId);
@@ -152,9 +154,10 @@ public class ListingRepository : IListingRepository
             SellerId = rd.GetInt32(1),
             Title = rd.GetString(2),
             Description = rd.GetString(3),
-            CurrentPrice = rd.GetDecimal(4),
-            EndTime = rd.GetDateTime(5),
-            Status = rd.GetString(6)
+            CurrentPrice = rd.IsDBNull(4) ? null : rd.GetDecimal(4),
+            StartingPrice = rd.GetDecimal(5),
+            EndTime = rd.GetDateTime(6),
+            Status = rd.GetString(7)
         };
     }
 
@@ -222,7 +225,7 @@ public class ListingRepository : IListingRepository
     public async Task<IEnumerable<ListingRow>> GetExpiredActiveListingsAsync(CancellationToken ct)
     {
         const string sql = @"
-        SELECT id, seller_id, title, description, get_current_price(id), end_time, status
+        SELECT id, seller_id, title, description, get_current_price(id), starting_price, end_time, status
         FROM listings
         WHERE status = 'active'
           AND end_time <= NOW()";
@@ -241,9 +244,10 @@ public class ListingRepository : IListingRepository
                 SellerId = rd.GetInt32(1),
                 Title = rd.GetString(2),
                 Description = rd.GetString(3),
-                CurrentPrice = rd.GetDecimal(4),
-                EndTime = rd.GetDateTime(5),
-                Status = rd.GetString(6)
+                CurrentPrice = rd.IsDBNull(4) ? null : rd.GetDecimal(4),
+                StartingPrice = rd.GetDecimal(5),
+                EndTime = rd.GetDateTime(6),
+                Status = rd.GetString(7)
             });
         }
 

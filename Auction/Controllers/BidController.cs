@@ -5,7 +5,7 @@ using Auction.Models;
 
 namespace Auction.Controllers;
 
-public class BidController(IBidRepository bids, IListingRepository listings, ILongPollingHub hub) : BaseController
+public class BidController(IBidRepository bids, IListingRepository listings, IWatchlistRepository watchlist, ILongPollingHub hub) : BaseController
 {
     [HttpPost("/api/listings/{listingId}/bids")]
     [Authorize(Required = AuthTokenKind.Jwt)]
@@ -31,8 +31,16 @@ public class BidController(IBidRepository bids, IListingRepository listings, ILo
                 timestamp = DateTime.UtcNow
             });
 
+            // Notify the listing owner
+            hub.Publish($"user:{listing.SellerId}", new
+            {
+                type = "notification",
+                listing = listing,
+                content = $"New bid of ${dto.Amount:F2} placed on your listing {listing.Title}"
+            });
+
             // Notify the previous highest bidder if needed
-            if (result.PreviousBidderId is { } prev)
+            if (result.PreviousBidderId is { } prev && prev != listing.SellerId)
             {
                 hub.Publish($"user:{prev}", new
                 {
@@ -42,8 +50,27 @@ public class BidController(IBidRepository bids, IListingRepository listings, ILo
                 });
             }
 
+            // Notify users who have this listing in their watchlist (but not the bidder, owner, or previous bidder)
+            var watchlistUserIds = await watchlist.GetWatchlistUserIdsAsync(listingId, HttpContext.RequestAborted);
+            foreach (var watchlistUserId in watchlistUserIds)
+            {
+                if (watchlistUserId != userId && watchlistUserId != listing.SellerId && watchlistUserId != result.PreviousBidderId)
+                {
+                    hub.Publish($"user:{watchlistUserId}", new
+                    {
+                        type = "notification",
+                        listing = listing,
+                        content = $"New bid of ${dto.Amount:F2} placed on {listing.Title} (in your watchlist)"
+                    });
+                }
+            }
+
             return Ok(result);
-        } // TODO: catch InvalidOperationEx
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
         catch (RepositoryConflictException ex)
         {
             return Conflict(ex.Message);

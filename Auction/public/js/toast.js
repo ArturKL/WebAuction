@@ -1,5 +1,5 @@
 // Toast notification system
-export function showToast(title, message, duration = 5000) {
+export function showToast(title, message, duration = 8000) {
     const container = document.getElementById('toastContainer');
     if (!container) return;
 

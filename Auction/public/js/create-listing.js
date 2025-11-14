@@ -146,4 +146,5 @@ function startNotificationPolling() {
 }
 
 init();
+startNotificationPolling();
 

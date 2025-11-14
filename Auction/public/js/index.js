@@ -149,7 +149,9 @@ window.applyFilters = applyFilters;
 window.clearFilters = clearFilters;
 
 // Start notification polling if user is logged in
-if (localStorage.getItem('token')) {
+function startNotificationPolling() {
+    if (!localStorage.getItem('token')) return;
+
     api.pollNotifications((notification) => {
         if (notification.type === 'notification') {
             showToast('Notification', notification.content || 'You have a new notification');
@@ -158,3 +160,4 @@ if (localStorage.getItem('token')) {
 }
 
 init();
+startNotificationPolling();

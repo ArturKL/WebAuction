@@ -148,4 +148,5 @@ function escapeHtml(text) {
 window.removeFromWatchlist = removeFromWatchlist;
 
 init();
+startNotificationPolling();
 

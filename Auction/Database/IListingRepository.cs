@@ -9,6 +9,7 @@ public record ListingRow
     public string Title { get; init; }
     public string Description { get; set; }
     public decimal? CurrentPrice { get; init; }
+    public decimal StartingPrice { get; init; }
     public DateTime EndTime { get; init; }
     public string Status { get; init; }
 }

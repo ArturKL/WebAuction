@@ -175,7 +175,11 @@ public sealed class BidRepository : IBidRepository
     {
         await using var conn = await _ds.OpenConnectionAsync(ct);
         const string sql =
-            @"select id, listing_id, bidder_id, amount, bid_time from bids where listing_id = @lid order by bid_time desc";
+            @"SELECT b.id, b.listing_id, b.bidder_id, u.name, b.amount, b.bid_time 
+              FROM bids b
+              INNER JOIN users u ON b.bidder_id = u.id
+              WHERE b.listing_id = @lid 
+              ORDER BY b.bid_time DESC";
         await using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("lid", listingId);
         await using var rd = await cmd.ExecuteReaderAsync(ct);
@@ -187,8 +191,9 @@ public sealed class BidRepository : IBidRepository
                 Id = rd.GetInt32(0),
                 ListingId = rd.GetInt32(1),
                 BidderId = rd.GetInt32(2),
-                Amount = rd.GetDecimal(3),
-                BidTime = rd.GetDateTime(4)
+                BidderName = rd.GetString(3),
+                Amount = rd.GetDecimal(4),
+                BidTime = rd.GetDateTime(5)
             });
         }
 

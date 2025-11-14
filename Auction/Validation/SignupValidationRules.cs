@@ -1,7 +1,7 @@
 using FluentValidation;
 using Auction.Models;
 
-namespace Auction.Helpers;
+namespace Auction.Validation;
 
 public class SignupValidationRules : AbstractValidator<SignupRequest>
 {
@@ -18,3 +18,4 @@ public class SignupValidationRules : AbstractValidator<SignupRequest>
             .WithMessage("Password must be at least 8 characters and contain at least one digit");
     }
 }
+
