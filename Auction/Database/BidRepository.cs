@@ -130,6 +130,7 @@ public sealed class BidRepository : IBidRepository
                 Id = newBidId,
                 ListingId = listingId,
                 BidderId = bidderId,
+                PreviousBidderId = highest?.BidderId,
                 Amount = amount,
                 BidTime = newBidTime
             };

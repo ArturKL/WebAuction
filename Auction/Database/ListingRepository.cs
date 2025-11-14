@@ -88,7 +88,7 @@ public class ListingRepository : IListingRepository
 
     public async Task<ListingRow?> GetByIdAsync(int id, CancellationToken ct)
     {
-        const string sql = @"SELECT id, seller_id, title, description, starting_price, end_time, status 
+        const string sql = @"SELECT id, seller_id, title, description, get_current_price(id), end_time, status 
                              FROM listings WHERE id = @id";
         await using var conn = await _ds.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
