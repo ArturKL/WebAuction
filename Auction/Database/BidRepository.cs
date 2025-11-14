@@ -10,12 +10,47 @@ public sealed class BidRepository : IBidRepository
     {
         _ds = ds;
     }
+    
+    public async Task<BidRow?> GetHighestBidAsync(int listingId, CancellationToken ct)
+    {
+        const string sql = @"
+        SELECT id, bidder_id, amount, bid_time
+        FROM bids
+        WHERE listing_id = @lid
+        ORDER BY amount DESC, id DESC
+        LIMIT 1;
+    ";
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("lid", listingId);
+
+        await using var rdr = await cmd.ExecuteReaderAsync(ct);
+        if (!await rdr.ReadAsync(ct))
+        {
+            await rdr.CloseAsync();
+            return null; // no bids yet
+        }
+
+        var bid = new BidRow
+        {
+            Id = rdr.GetInt32(0),
+            BidderId = rdr.GetInt32(1),
+            Amount = rdr.GetDecimal(2),
+            ListingId = listingId,
+            BidTime = rdr.GetDateTime(3)
+        };
+
+        await rdr.CloseAsync();
+        return bid;
+    }
 
     public async Task<BidRow> PlaceBidAsync(int listingId, int bidderId, decimal amount, CancellationToken ct)
     {
         await using var conn = await _ds.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-
+        var highest = await GetHighestBidAsync(listingId, ct);
+        
         // 1. Lock listing
         const string selectListing = @"
         SELECT id, seller_id, starting_price, end_time, status
@@ -57,8 +92,7 @@ public sealed class BidRepository : IBidRepository
                 throw new InvalidOperationException("Auction ended");
             }
 
-            // 2. Get current highest bid (inside same transaction)
-            var highest = await GetHighestBidAsync(conn, tx, listingId, ct);
+            // 2. Get current highest bid
             decimal currentPrice = highest?.Amount ?? startingPrice;
 
             decimal minNext = currentPrice;
@@ -238,39 +272,5 @@ public sealed class BidRepository : IBidRepository
         insCmd.Parameters.AddWithValue("bid", bidId != null ? bidId : DBNull.Value);
         insCmd.Parameters.AddWithValue("note", note ?? string.Empty);
         await insCmd.ExecuteNonQueryAsync(ct);
-    }
-
-    private async Task<BidRow?> GetHighestBidAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int listingId,
-        CancellationToken ct)
-    {
-        const string sql = @"
-        SELECT id, bidder_id, amount, bid_time
-        FROM bids
-        WHERE listing_id = @lid
-        ORDER BY amount DESC, id DESC
-        LIMIT 1;
-    ";
-
-        await using var cmd = new NpgsqlCommand(sql, conn, tx);
-        cmd.Parameters.AddWithValue("lid", listingId);
-
-        await using var rdr = await cmd.ExecuteReaderAsync(ct);
-        if (!await rdr.ReadAsync(ct))
-        {
-            await rdr.CloseAsync();
-            return null; // no bids yet
-        }
-
-        var bid = new BidRow
-        {
-            Id = rdr.GetInt32(0),
-            BidderId = rdr.GetInt32(1),
-            Amount = rdr.GetDecimal(2),
-            ListingId = listingId,
-            BidTime = rdr.GetDateTime(3)
-        };
-
-        await rdr.CloseAsync();
-        return bid;
     }
 }

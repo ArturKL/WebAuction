@@ -6,6 +6,13 @@ public class ServiceCollection
 {
     private readonly List<ContainerComponent> _descriptors = [];
 
+    public ServiceCollection AddHostedService<THosted>()
+        where THosted : class, IHostedService
+    {
+        AddSingleton<IHostedService, THosted>();
+        return this;
+    }
+    
     public ServiceCollection AddSingleton<TService, TImpl>()
         where TImpl : class, TService
     {

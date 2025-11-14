@@ -14,4 +14,5 @@ public interface IBidRepository
 {
     Task<BidRow> PlaceBidAsync(int listingId, int bidderId, decimal amount, CancellationToken ct);
     Task<IEnumerable<BidRow>> GetBidsForListingAsync(int listingId, CancellationToken ct);
+    Task<BidRow?> GetHighestBidAsync(int listingId, CancellationToken ct);
 }

@@ -5,7 +5,7 @@ using Auction.Models;
 
 namespace Auction.Controllers;
 
-public class BidController(IBidRepository bids, ILongPollingHub hub) : BaseController
+public class BidController(IBidRepository bids, IListingRepository listings, ILongPollingHub hub) : BaseController
 {
     [HttpPost("/api/listings/{listingId}/bids")]
     [Authorize(Required = AuthTokenKind.Jwt)]
@@ -15,8 +15,12 @@ public class BidController(IBidRepository bids, ILongPollingHub hub) : BaseContr
 
         try
         {
+            var listing = await listings.GetByIdAsync(listingId, HttpContext.RequestAborted);
+            if (listing == null)
+            {
+                return NotFound($"Listing {listingId} not found");
+            }
             var result = await bids.PlaceBidAsync(listingId, userId, dto.Amount, HttpContext.RequestAborted);
-
             // Broadcast to everyone watching the listing
             hub.Publish($"listing:{listingId}", new
             {
@@ -33,12 +37,13 @@ public class BidController(IBidRepository bids, ILongPollingHub hub) : BaseContr
                 hub.Publish($"user:{prev}", new
                 {
                     type = "notification",
-                    content = $"You were outbid on listing #{listingId}"
+                    listing = listing,
+                    content = $"You were outbid on listing {listing.Title}"
                 });
             }
 
             return Ok(result);
-        }
+        } // TODO: catch InvalidOperationEx
         catch (RepositoryConflictException ex)
         {
             return Conflict(ex.Message);

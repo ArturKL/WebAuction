@@ -23,6 +23,8 @@ public class ServiceProvider : IServiceProvider, IServiceScopeFactory, IDisposab
             }
         }
     }
+    
+    public List<ContainerComponent> GetDescriptors() => _descriptors;
 
     public object? GetService(Type serviceType)
     {

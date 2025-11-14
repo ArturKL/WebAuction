@@ -20,4 +20,6 @@ public interface IListingRepository
     Task<ListingRow> CreateAsync(ListingCreate create, CancellationToken ct);
     Task UpdateAsync(int id, ListingUpdate update, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);
+    Task<IEnumerable<ListingRow>> GetExpiredActiveListingsAsync(CancellationToken ct);
+    Task CloseListingAsync(int listingId, int? winnerUserId, CancellationToken ct);
 }

@@ -181,4 +181,58 @@ public class ListingRepository : IListingRepository
         cmd.Parameters.AddWithValue("id", id);
         await cmd.ExecuteNonQueryAsync(ct);
     }
+
+    public async Task CloseListingAsync(int listingId, int? winnerUserId, CancellationToken ct)
+    {
+        const string sql = @"
+        UPDATE listings 
+        SET status = 'closed', 
+            winner_id = @winnerId
+        WHERE id = @id AND status = 'active'
+        RETURNING id";
+
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+
+        cmd.Parameters.AddWithValue("id", listingId);
+        cmd.Parameters.AddWithValue("winnerId", (object?)winnerUserId ?? DBNull.Value);
+
+        var result = await cmd.ExecuteScalarAsync(ct);
+        // TODO: transfer money to listing owner.
+        if (result == null)
+        {
+            throw new InvalidOperationException($"Listing {listingId} cannot be closed (not active?).");
+        }
+    }
+
+    public async Task<IEnumerable<ListingRow>> GetExpiredActiveListingsAsync(CancellationToken ct)
+    {
+        const string sql = @"
+        SELECT id, seller_id, title, description, get_current_price(id), end_time, status
+        FROM listings
+        WHERE status = 'active'
+          AND end_time <= NOW()";
+
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+
+        var list = new List<ListingRow>();
+        await using var rd = await cmd.ExecuteReaderAsync(ct);
+
+        while (await rd.ReadAsync(ct))
+        {
+            list.Add(new ListingRow
+            {
+                Id = rd.GetInt32(0),
+                SellerId = rd.GetInt32(1),
+                Title = rd.GetString(2),
+                Description = rd.GetString(3),
+                CurrentPrice = rd.GetDecimal(4),
+                EndTime = rd.GetDateTime(5),
+                Status = rd.GetString(6)
+            });
+        }
+
+        return list;
+    }
 }

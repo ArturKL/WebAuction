@@ -4,6 +4,7 @@ using Auction.Core;
 using Auction.Database;
 using Auction.Helpers;
 using Auction.Pipeline;
+using DIContainer;
 using ServiceCollection = DIContainer.ServiceCollection;
 
 var services = new ServiceCollection();
@@ -24,6 +25,8 @@ services.AddSingleton(new StaticMiddleware(Path.Combine(AppContext.BaseDirectory
 services.AddSingleton<ExecutionMiddleware>();
 services.AddSingleton<ILongPollingHub, LongPollingHub>();
 services.AddSingleton<LongPollingMiddleware>();
+
+services.AddHostedService<AuctionClosingService>();
 
 services.RegisterValidators(Assembly.GetExecutingAssembly());
 services.AddControllers();
@@ -50,8 +53,15 @@ var pipeline = new MiddlewarePipeline()
     .Use<ExecutionMiddleware>()
     .Use<StaticMiddleware>();
 
-var server = new HttpServer("http://localhost:5000/", pipeline, sp, maxConcurrentRequests);
+var hostedManager = new HostedServiceManager(sp);
 
 var cts = new CancellationTokenSource();
 
+// Start background services
+await hostedManager.StartAsync(cts.Token);
+
+var server = new HttpServer("http://localhost:5000/", pipeline, sp, maxConcurrentRequests);
 await server.StartAsync(cts);
+
+// Stop background services on exit
+await hostedManager.StopAsync(new CancellationToken());
