@@ -32,11 +32,12 @@ services.RegisterValidators(Assembly.GetExecutingAssembly());
 services.AddControllers();
 
 var maxConcurrentRequests = 50 * Environment.ProcessorCount;
+var connectionString = "Host=localhost;Username=postgres;Password=postgres;Database=auction";
 
 services.AddSingleton(_ =>
 {
     var dataSourceBuilder =
-        new NpgsqlDataSourceBuilder("Host=localhost;Username=postgres;Password=postgres;Database=auction");
+        new NpgsqlDataSourceBuilder(connectionString);
     return dataSourceBuilder.Build();
 });
 
