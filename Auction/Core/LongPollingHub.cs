@@ -32,11 +32,13 @@ public class LongPollingHub : ILongPollingHub
         bag.Add(ctx);
 
         // timeout (30s)
-        _ = Task.Delay(30000, ctx.RequestAborted).ContinueWith(async _ =>
+        _ = Task.Delay(300000, ctx.RequestAborted).ContinueWith(async _ =>
         {
             if (ctx.Response.OutputStream.CanWrite)
             {
                 await ctx.Response.WriteJsonAsync(new { updates = Array.Empty<object>() });
+                ctx.Response.OutputStream.Close();
+                ctx.Response.Close();
             }
         }, TaskScheduler.Default);
     }

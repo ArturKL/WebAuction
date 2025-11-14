@@ -10,7 +10,8 @@ public class HttpServer
     private readonly MiddlewarePipeline _middlewarePipeline;
     private readonly IServiceProvider _services;
 
-    public HttpServer(string prefix, MiddlewarePipeline pipeline, IServiceProvider services, int maxConcurrentRequests = 50)
+    public HttpServer(string prefix, MiddlewarePipeline pipeline, IServiceProvider services,
+        int maxConcurrentRequests = 50)
     {
         _listener.Prefixes.Add(prefix);
         _middlewarePipeline = pipeline;
@@ -25,7 +26,7 @@ public class HttpServer
             e.Cancel = true;
             cts.Cancel();
         };
-        
+
         _listener.Start();
         Console.WriteLine($"Server started at {string.Join(", ", _listener.Prefixes)}");
 
@@ -36,18 +37,22 @@ public class HttpServer
             {
                 _ = Task.Run(async () =>
                 {
+                    var httpCtx = new HttpContextEx(context, cts);
                     await _semaphore.WaitAsync(cts.Token);
                     try
                     {
                         using var scope = _services.CreateScope();
-                        await _middlewarePipeline.ExecuteAsync(new HttpContextEx(context, cts),
+                        await _middlewarePipeline.ExecuteAsync(httpCtx,
                             scope.ServiceProvider);
                     }
                     finally
                     {
-                        _semaphore.Release();
-                        context.Response.OutputStream.Close();
-                        context.Response.Close();
+                        if (!httpCtx.IsLongPollRequest)
+                        {
+                            _semaphore.Release();
+                            context.Response.OutputStream.Close();
+                            context.Response.Close();
+                        }
                     }
                 }, cts.Token);
             }

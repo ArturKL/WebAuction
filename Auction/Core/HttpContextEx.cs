@@ -36,4 +36,6 @@ public class HttpContextEx
     public Dictionary<string, string>? RouteValues { get; set; }
 
     public CancellationToken RequestAborted { get; }
+    
+    public bool IsLongPollRequest { get; set; }
 }
