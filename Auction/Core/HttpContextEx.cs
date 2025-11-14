@@ -38,4 +38,6 @@ public class HttpContextEx
     public CancellationToken RequestAborted { get; }
     
     public bool IsLongPollRequest { get; set; }
+    
+    public Action? OnLongPollClose { get; set; }
 }

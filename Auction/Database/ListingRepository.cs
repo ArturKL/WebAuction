@@ -36,11 +36,11 @@ public class ListingRepository : IListingRepository
             sql.Append(" AND end_time > NOW()");
         }
 
-        if (!string.IsNullOrEmpty(filter.Status))
-        {
-            sql.Append(" AND status=@status");
-            parameters.Add(new NpgsqlParameter("status", filter.Status));
-        }
+        // if (!string.IsNullOrEmpty(filter.Status))
+        // {
+        //     sql.Append(" AND status=@status");
+        //     parameters.Add(new NpgsqlParameter("status", filter.Status));
+        // }
 
         if (filter.MinPrice.HasValue)
         {
@@ -199,27 +199,80 @@ public class ListingRepository : IListingRepository
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    public async Task CloseListingAsync(int listingId, int? winnerUserId, CancellationToken ct)
+    public async Task CloseListingAsync(int listingId, int? winnerUserId, decimal? winningAmount, CancellationToken ct)
     {
-        const string sql = @"
-        UPDATE listings 
-        SET status = 'closed', 
-            winner_id = @winnerId
-        WHERE id = @id AND status = 'active'
-        RETURNING id";
-
         await using var conn = await _ds.OpenConnectionAsync(ct);
-        await using var cmd = new NpgsqlCommand(sql, conn);
+        await using var tx = await conn.BeginTransactionAsync(ct);
 
-        cmd.Parameters.AddWithValue("id", listingId);
-        cmd.Parameters.AddWithValue("winnerId", (object?)winnerUserId ?? DBNull.Value);
-
-        var result = await cmd.ExecuteScalarAsync(ct);
-        // TODO: transfer money to listing owner.
-        if (result == null)
+        // Get seller ID first
+        const string selectSql = @"
+            SELECT seller_id 
+            FROM listings 
+            WHERE id = @id AND status = 'active'
+            FOR UPDATE";
+        
+        await using var selCmd = new NpgsqlCommand(selectSql, conn, tx);
+        selCmd.Parameters.AddWithValue("id", listingId);
+        var sellerIdObj = await selCmd.ExecuteScalarAsync(ct);
+        
+        if (sellerIdObj == null)
         {
+            await tx.RollbackAsync(ct);
             throw new InvalidOperationException($"Listing {listingId} cannot be closed (not active?).");
         }
+
+        var sellerId = (int)sellerIdObj;
+
+        // Update listing status
+        const string updateSql = @"
+            UPDATE listings 
+            SET status = 'closed', 
+                winner_id = @winnerId
+            WHERE id = @id AND status = 'active'";
+        
+        await using var updCmd = new NpgsqlCommand(updateSql, conn, tx);
+        updCmd.Parameters.AddWithValue("id", listingId);
+        updCmd.Parameters.AddWithValue("winnerId", (object?)winnerUserId ?? DBNull.Value);
+        await updCmd.ExecuteNonQueryAsync(ct);
+
+        // Transfer money to seller if there's a winner
+        if (winnerUserId.HasValue && winningAmount.HasValue && winningAmount.Value > 0)
+        {
+            // Get seller's current balance
+            const string selBalance = @"SELECT balance FROM users WHERE id = @uid FOR UPDATE";
+            await using var selBalanceCmd = new NpgsqlCommand(selBalance, conn, tx);
+            selBalanceCmd.Parameters.AddWithValue("uid", sellerId);
+            var balanceObj = await selBalanceCmd.ExecuteScalarAsync(ct);
+            if (balanceObj == null)
+            {
+                await tx.RollbackAsync(ct);
+                throw new InvalidOperationException("Seller not found");
+            }
+
+            var balance = (decimal)balanceObj;
+            var newBalance = balance + winningAmount.Value;
+
+            // Update seller balance
+            const string updSeller = @"UPDATE users SET balance = @rb WHERE id = @uid";
+            await using var updSellerCmd = new NpgsqlCommand(updSeller, conn, tx);
+            updSellerCmd.Parameters.AddWithValue("rb", newBalance);
+            updSellerCmd.Parameters.AddWithValue("uid", sellerId);
+            await updSellerCmd.ExecuteNonQueryAsync(ct);
+
+            // Record transaction for seller
+            const string insTx = @"
+                INSERT INTO balance_transactions
+                    (user_id, amount, running_balance, type, status, created_at, note)
+                VALUES (@uid, @amt, @rb, 'auction_sale', 'completed', now(), @note)";
+            await using var insTxCmd = new NpgsqlCommand(insTx, conn, tx);
+            insTxCmd.Parameters.AddWithValue("uid", sellerId);
+            insTxCmd.Parameters.AddWithValue("amt", winningAmount.Value);
+            insTxCmd.Parameters.AddWithValue("rb", newBalance);
+            insTxCmd.Parameters.AddWithValue("note", $"Auction sale for listing {listingId}");
+            await insTxCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
     }
 
     public async Task<IEnumerable<ListingRow>> GetExpiredActiveListingsAsync(CancellationToken ct)

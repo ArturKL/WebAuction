@@ -52,8 +52,14 @@
 
                     <div class="form-group">
                         <label for="endTime">End Time</label>
-                        <input type="datetime-local" id="endTime" name="endTime" required>
+                        <input type="datetime-local" id="endTime" name="endTime" step="60" required>
                         <div class="form-error" id="endTimeError"></div>
+                        <div class="quick-time-buttons">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="setQuickTime(1, 'hour')">1 Hour</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="setQuickTime(1, 'day')">1 Day</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="setQuickTime(1, 'week')">1 Week</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="setQuickTime(1, 'month')">1 Month</button>
+                        </div>
                     </div>
 
                     <div class="form-error" id="formError"></div>

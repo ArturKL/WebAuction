@@ -39,6 +39,10 @@ public class HttpServer
                 {
                     var httpCtx = new HttpContextEx(context, cts);
                     await _semaphore.WaitAsync(cts.Token);
+                    
+                    // Set callback to release semaphore when long poll closes
+                    httpCtx.OnLongPollClose = () => _semaphore.Release();
+                    
                     try
                     {
                         using var scope = _services.CreateScope();

@@ -18,7 +18,7 @@ public class LongPollingMiddleware(ILongPollingHub hub) : BaseMiddleware
                 return;
             }
 
-            hub.RegisterWaiter($"listing:{listingId}", ctx);
+            hub.RegisterWaiter($"listing:{listingId}", ctx, ctx.OnLongPollClose);
             ctx.IsLongPollRequest = true;
             return;
         }
@@ -33,7 +33,7 @@ public class LongPollingMiddleware(ILongPollingHub hub) : BaseMiddleware
                 return;
             }
 
-            hub.RegisterWaiter($"user:{userId}", ctx);
+            hub.RegisterWaiter($"user:{userId}", ctx, ctx.OnLongPollClose);
             ctx.IsLongPollRequest = true;
             return;
         }

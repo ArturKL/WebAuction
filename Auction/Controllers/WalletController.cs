@@ -30,7 +30,14 @@ public class WalletController : BaseController
     public async Task<IActionResult> Withdraw(WithdrawDto dto)
     {
         var user = HttpContext.AuthUser ?? throw new InvalidOperationException();
-        await _wallet.WithdrawAsync(user.Id, dto.Amount, dto.Note, HttpContext.RequestAborted);
-        return Ok(new { message = "Withdrawal requested" });
+        try
+        {
+            await _wallet.WithdrawAsync(user.Id, dto.Amount, dto.Note, HttpContext.RequestAborted);
+            return Ok(new { message = "Withdrawal requested" });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 }

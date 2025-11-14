@@ -46,7 +46,13 @@ function setupForm() {
     if (endTimeInput) {
         const now = new Date();
         now.setMinutes(now.getMinutes() + 1); // At least 1 minute in the future
-        endTimeInput.min = now.toISOString().slice(0, 16);
+        // Format for datetime-local input (YYYY-MM-DDTHH:mm)
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        endTimeInput.min = `${year}-${month}-${day}T${hours}:${minutes}`;
     }
 
     form.addEventListener('submit', async (e) => {
@@ -144,6 +150,40 @@ function startNotificationPolling() {
         }
     });
 }
+
+function setQuickTime(amount, unit) {
+    const endTimeInput = document.getElementById('endTime');
+    if (!endTimeInput) return;
+
+    const now = new Date();
+    let futureTime = new Date(now);
+
+    switch (unit) {
+        case 'hour':
+            futureTime.setHours(now.getHours() + amount);
+            break;
+        case 'day':
+            futureTime.setDate(now.getDate() + amount);
+            break;
+        case 'week':
+            futureTime.setDate(now.getDate() + (amount * 7));
+            break;
+        case 'month':
+            futureTime.setMonth(now.getMonth() + amount);
+            break;
+    }
+
+    // Format for datetime-local input (YYYY-MM-DDTHH:mm) in 24-hour format
+    const year = futureTime.getFullYear();
+    const month = String(futureTime.getMonth() + 1).padStart(2, '0');
+    const day = String(futureTime.getDate()).padStart(2, '0');
+    const hours = String(futureTime.getHours()).padStart(2, '0');
+    const minutes = String(futureTime.getMinutes()).padStart(2, '0');
+    endTimeInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+// Make function available globally
+window.setQuickTime = setQuickTime;
 
 init();
 startNotificationPolling();

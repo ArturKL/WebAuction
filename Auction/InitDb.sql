@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS balance_transactions
     type            VARCHAR(30)    NOT NULL CHECK (
         type IN (
                  'deposit', 'withdrawal', 'bid_place', 'bid_refund',
-                 'auction_win', 'auction_fee', 'admin_adjustment'
+                 'auction_win', 'auction_fee', 'admin_adjustment', 'auction_sale'
             )
         ),
     related_bid     INTEGER        REFERENCES bids (id) ON DELETE SET NULL,

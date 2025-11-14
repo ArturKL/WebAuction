@@ -21,25 +21,70 @@ public class LongPollingHub : ILongPollingHub
         {
             foreach (var c in clients)
             {
-                _ = c.Response.WriteJsonAsync(new { updates = new[] { message } });
+                _ = c.Response.WriteJsonAsync(new { updates = new[] { message } }).ContinueWith(t =>
+                {
+                    // Release semaphore when response is sent
+                    c.OnLongPollClose?.Invoke();
+                }, TaskScheduler.Default);
             }
         }
     }
 
-    public void RegisterWaiter(string channel, HttpContextEx ctx)
+    public void RegisterWaiter(string channel, HttpContextEx ctx, Action? onClose = null)
     {
         var bag = _waiting.GetOrAdd(channel, _ => new ConcurrentBag<HttpContextEx>());
         bag.Add(ctx);
 
         // timeout (10s)
-        _ = Task.Delay(10000, ctx.RequestAborted).ContinueWith(async _ =>
+        _ = Task.Delay(10000, ctx.RequestAborted).ContinueWith(async t =>
         {
-            if (ctx.Response.OutputStream.CanWrite)
+            // Remove from waiting list
+            if (_waiting.TryGetValue(channel, out var currentBag))
             {
-                await ctx.Response.WriteJsonAsync(new { updates = Array.Empty<object>() });
-                ctx.Response.OutputStream.Close();
-                ctx.Response.Close();
+                var newBag = new ConcurrentBag<HttpContextEx>();
+                foreach (var c in currentBag)
+                {
+                    if (c != ctx)
+                    {
+                        newBag.Add(c);
+                    }
+                }
+                _waiting.TryUpdate(channel, newBag, currentBag);
             }
+
+            if (ctx.Response.OutputStream.CanWrite && !t.IsCanceled)
+            {
+                try
+                {
+                    await ctx.Response.WriteJsonAsync(new { updates = Array.Empty<object>() });
+                }
+                catch
+                {
+                    // Connection may have closed
+                }
+            }
+
+            // Release semaphore when connection closes
+            onClose?.Invoke();
         }, TaskScheduler.Default);
+
+        // Also handle when connection is aborted
+        ctx.RequestAborted.Register(() =>
+        {
+            // Remove from waiting list
+            if (_waiting.TryGetValue(channel, out var currentBag))
+            {
+                var newBag = new ConcurrentBag<HttpContextEx>();
+                foreach (var c in currentBag)
+                {
+                    if (c != ctx)
+                    {
+                        newBag.Add(c);
+                    }
+                }
+                _waiting.TryUpdate(channel, newBag, currentBag);
+            }
+            onClose?.Invoke();
+        });
     }
 }

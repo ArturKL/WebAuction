@@ -52,7 +52,7 @@ public class AuctionClosingService : BackgroundService
     {
         var highest = await bids.GetHighestBidAsync(listing.Id, ct);
 
-        await listings.CloseListingAsync(listing.Id, highest?.BidderId, ct);
+        await listings.CloseListingAsync(listing.Id, highest?.BidderId, highest?.Amount, ct);
 
         hub.Publish($"listing:{listing.Id}", new {
             type = "listing_closed",
@@ -61,11 +61,22 @@ public class AuctionClosingService : BackgroundService
             amount = highest?.Amount
         });
 
+        // Notify seller
+        hub.Publish($"user:{listing.SellerId}", new {
+            type = "notification",
+            listing = listing,
+            content = highest != null 
+                ? $"Your listing '{listing.Title}' sold for ${highest.Amount:F2}"
+                : $"Your listing '{listing.Title}' ended with no bids"
+        });
+
+        // Notify winner
         if (highest != null)
         {
             hub.Publish($"user:{highest.BidderId}", new {
-                type = "winner_notification",
-                listing
+                type = "notification",
+                listing = listing,
+                content = $"Congratulations! You won the auction for '{listing.Title}' with a bid of ${highest.Amount:F2}"
             });
         }
     }

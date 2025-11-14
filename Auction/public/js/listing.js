@@ -49,8 +49,8 @@ async function checkAuth() {
 }
 
 async function loadListing() {
-    const container = document.getElementById('listingContainer');
-    if (!container) return;
+    const leftColumn = document.querySelector('.listing-left-column');
+    if (!leftColumn) return;
 
     try {
         const listing = await api.getListing(listingId);
@@ -63,6 +63,7 @@ async function loadListing() {
         const endTime = new Date(listing.endTime);
         const isActive = endTime > new Date() && listing.status === 'active';
         const canBid = isActive && currentUser && currentUser.id !== listing.sellerId;
+        const isMyListing = currentUser && currentUser.id === listing.sellerId;
 
         // Check if in watchlist
         if (currentUser) {
@@ -76,29 +77,47 @@ async function loadListing() {
                </button>`
             : '';
 
-        container.innerHTML = `
-            <div class="listing-detail">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: var(--spacing-md);">
-                    <h1 style="flex: 1;">${escapeHtml(listing.title)}</h1>
-                    ${watchlistButton}
+        const myListingBadge = isMyListing 
+            ? '<span class="listing-badge badge-my-listing">My Listing</span>' 
+            : '';
+
+        // Remove any existing listing-detail elements
+        const existingDetails = leftColumn.querySelectorAll('.listing-detail');
+        existingDetails.forEach(el => el.remove());
+        
+        // Remove loading message
+        const loadingEl = leftColumn.querySelector('.loading');
+        if (loadingEl) {
+            loadingEl.remove();
+        }
+        
+        // Create listing detail and insert at the beginning of left column
+        const listingDetail = document.createElement('div');
+        listingDetail.className = 'listing-detail';
+        listingDetail.innerHTML = `
+            <div class="listing-header">
+                <h1 class="listing-title">${escapeHtml(listing.title)}${myListingBadge}</h1>
+                ${watchlistButton ? `<div class="listing-actions">${watchlistButton}</div>` : ''}
+            </div>
+            <div class="price-section">
+                <span class="current-price">$${formatPrice(listing.currentPrice || listing.startingPrice || 0)}</span>
+                <span class="starting-price">Starting: $${formatPrice(listing.startingPrice || 0)}</span>
+            </div>
+            <div class="description">${escapeHtml(listing.description || '')}</div>
+            <div class="meta-info">
+                <div class="meta-info-item">
+                    <label>Status</label>
+                    <value>${listing.status || 'active'}</value>
                 </div>
-                <div class="price-section">
-                    <span class="current-price">$${formatPrice(listing.currentPrice || listing.startingPrice || 0)}</span>
-                    <span class="starting-price">Starting: $${formatPrice(listing.startingPrice || 0)}</span>
-                </div>
-                <div class="description">${escapeHtml(listing.description || '')}</div>
-                <div class="meta-info">
-                    <div class="meta-info-item">
-                        <label>Status</label>
-                        <value>${listing.status || 'active'}</value>
-                    </div>
-                    <div class="meta-info-item">
-                        <label>Ends At</label>
-                        <value>${formatDate(endTime)}</value>
-                    </div>
+                <div class="meta-info-item">
+                    <label>Ends At</label>
+                    <value>${formatDate(endTime)}</value>
                 </div>
             </div>
         `;
+        
+        // Insert at the beginning of left column
+        leftColumn.insertBefore(listingDetail, leftColumn.firstChild);
 
         // Show bid form if user can bid
         const bidSection = document.getElementById('bidSection');
@@ -106,8 +125,12 @@ async function loadListing() {
             bidSection.style.display = 'block';
             const bidAmountInput = document.getElementById('bidAmount');
             if (bidAmountInput) {
-                const currentPrice = parseFloat(listing.currentPrice || listing.startingPrice || 0);
-                const minBid = currentPrice + 0.01;
+                // Get highest bid to determine minimum
+                const bids = await api.getBids(listingId);
+                const highestBid = bids.length > 0 ? Math.max(...bids.map(b => parseFloat(b.amount))) : null;
+                const currentPrice = highestBid ? highestBid : parseFloat(listing.startingPrice || 0);
+                // Minimum bid is current price (not +0.01) when no bids exist, or current + 0.01 if bids exist
+                const minBid = highestBid ? currentPrice + 0.01 : currentPrice;
                 bidAmountInput.min = minBid.toFixed(2);
                 bidAmountInput.placeholder = `Minimum: $${minBid.toFixed(2)}`;
                 bidAmountInput.value = minBid.toFixed(2);
@@ -117,12 +140,18 @@ async function loadListing() {
         }
     } catch (error) {
         console.error('Error loading listing:', error);
-        container.innerHTML = `
-            <div class="empty-state">
-                <h2>Error loading listing</h2>
-                <p>Please try again later.</p>
-            </div>
-        `;
+        const leftColumn = document.querySelector('.listing-left-column');
+        if (leftColumn) {
+            const loadingEl = leftColumn.querySelector('.loading');
+            if (loadingEl) {
+                loadingEl.innerHTML = `
+                    <div class="empty-state">
+                        <h2>Error loading listing</h2>
+                        <p>Please try again later.</p>
+                    </div>
+                `;
+            }
+        }
     }
 }
 
@@ -138,23 +167,49 @@ async function loadBids() {
             return;
         }
 
+        // Find highest bid
+        const highestBid = bids.length > 0 ? bids.reduce((max, b) => parseFloat(b.amount) > parseFloat(max.amount) ? b : max, bids[0]) : null;
+
         container.innerHTML = '';
-        bids.forEach(bid => {
-            const bidItem = createBidItem(bid);
+        for (const bid of bids) {
+            const bidItem = createBidItem(bid, highestBid);
             container.appendChild(bidItem);
-        });
+        }
     } catch (error) {
         console.error('Error loading bids:', error);
         container.innerHTML = '<div class="empty-state"><p>Error loading bids.</p></div>';
     }
 }
 
-function createBidItem(bid) {
+function createBidItem(bid, highestBid) {
     const item = document.createElement('div');
-    item.className = 'bid-item';
+    
+    // Check if this is user's bid
+    const isMyBid = currentUser && bid.bidderId === currentUser.id;
+    
+    // Check if this is the highest bid
+    const isHighestBid = highestBid && bid.id === highestBid.id;
+    
+    let classes = 'bid-item';
+    if (isMyBid) classes += ' my-bid';
+    if (isHighestBid) classes += ' highest-bid';
+    
+    item.className = classes;
+    
+    const bidderName = bid.bidderName || 'Unknown';
+    const myBidBadge = isMyBid ? '<span class="listing-badge badge-my-bid">Your Bid</span>' : '';
+    const highestBadge = isHighestBid ? '<span class="listing-badge badge-highest-bidder">Highest</span>' : '';
+    
     item.innerHTML = `
         <div>
-            <div class="bid-amount">$${formatPrice(bid.amount)}</div>
+            <div style="display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs);">
+                <div class="bid-amount">$${formatPrice(bid.amount)}</div>
+                ${myBidBadge}
+                ${highestBadge}
+            </div>
+            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: var(--spacing-xs);">
+                ${escapeHtml(bidderName)}
+            </div>
             <div class="bid-time">${formatDate(new Date(bid.bidTime))}</div>
         </div>
     `;
@@ -203,9 +258,13 @@ function setupBidForm() {
                 // Update minimum bid amount
                 const listing = await api.getListing(listingId);
                 if (listing && amountInput) {
-                    const minBid = parseFloat(listing.currentPrice || listing.startingPrice || 0) + 0.01;
+                    const bids = await api.getBids(listingId);
+                    const highestBid = bids.length > 0 ? Math.max(...bids.map(b => parseFloat(b.amount))) : null;
+                    const currentPrice = highestBid ? highestBid : parseFloat(listing.startingPrice || 0);
+                    const minBid = highestBid ? currentPrice + 0.01 : currentPrice;
                     amountInput.min = minBid.toFixed(2);
                     amountInput.placeholder = `Minimum: $${minBid.toFixed(2)}`;
+                    amountInput.value = minBid.toFixed(2);
                 }
             } else {
                 const data = await response.json();
@@ -291,7 +350,13 @@ function formatPrice(price) {
 }
 
 function formatDate(date) {
-    return new Date(date).toLocaleString();
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
 
 function escapeHtml(text) {

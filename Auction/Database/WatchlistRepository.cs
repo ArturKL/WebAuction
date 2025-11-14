@@ -14,7 +14,7 @@ public class WatchlistRepository : IWatchlistRepository
     public async Task<IEnumerable<ListingRow>> GetWatchlistAsync(int userId, CancellationToken ct)
     {
         const string sql = @"
-            SELECT l.id, l.seller_id, l.title, l.description, get_current_price(l.id), l.end_time, l.status
+            SELECT l.id, l.seller_id, l.title, l.description, get_current_price(l.id), l.starting_price, l.end_time, l.status
             FROM watchlist w
             INNER JOIN listings l ON w.listing_id = l.id
             WHERE w.user_id = @userId
@@ -35,8 +35,9 @@ public class WatchlistRepository : IWatchlistRepository
                 Title = rd.GetString(2),
                 Description = rd.GetString(3),
                 CurrentPrice = rd.IsDBNull(4) ? null : rd.GetDecimal(4),
-                EndTime = rd.GetDateTime(5),
-                Status = rd.GetString(6)
+                StartingPrice = rd.GetDecimal(5),
+                EndTime = rd.GetDateTime(6),
+                Status = rd.GetString(7)
             });
         }
 
@@ -68,5 +69,26 @@ public class WatchlistRepository : IWatchlistRepository
         cmd.Parameters.AddWithValue("userId", userId);
         cmd.Parameters.AddWithValue("listingId", listingId);
         await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<IEnumerable<int>> GetWatchlistUserIdsAsync(int listingId, CancellationToken ct)
+    {
+        const string sql = @"
+            SELECT user_id
+            FROM watchlist
+            WHERE listing_id = @listingId";
+
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("listingId", listingId);
+        
+        var userIds = new List<int>();
+        await using var rd = await cmd.ExecuteReaderAsync(ct);
+        while (await rd.ReadAsync(ct))
+        {
+            userIds.Add(rd.GetInt32(0));
+        }
+
+        return userIds;
     }
 }

@@ -28,6 +28,11 @@ async function checkAuth() {
                     window.location.href = '/login.html';
                 };
             }
+            // Show "my listings" checkbox if user is logged in
+            const myListingsGroup = document.getElementById('myListingsCheckboxGroup');
+            if (myListingsGroup) {
+                myListingsGroup.style.display = 'block';
+            }
         }
     }
 }
@@ -65,10 +70,10 @@ async function loadListings(filters = {}) {
         container.innerHTML = '<div class="listings-grid"></div>';
         const grid = container.querySelector('.listings-grid');
 
-        listings.forEach(listing => {
-            const card = createListingCard(listing);
+        for (const listing of listings) {
+            const card = await createListingCard(listing);
             grid.appendChild(card);
-        });
+        }
     } catch (error) {
         console.error('Error loading listings:', error);
         container.innerHTML = `
@@ -80,7 +85,7 @@ async function loadListings(filters = {}) {
     }
 }
 
-function createListingCard(listing) {
+async function createListingCard(listing) {
     const card = document.createElement('a');
     card.href = `/listing.html?id=${listing.id}`;
     card.className = 'listing-card';
@@ -89,9 +94,31 @@ function createListingCard(listing) {
     const isActive = endTime > new Date() && listing.status === 'active';
     const statusClass = isActive ? 'active' : 'closed';
     const statusText = isActive ? 'Active' : 'Closed';
+    const isMyListing = currentUser && currentUser.id === listing.sellerId;
+    
+    // Check if user has highest bid
+    let isHighestBidder = false;
+    if (currentUser) {
+        try {
+            const bids = await api.getBids(listing.id);
+            if (bids.length > 0) {
+                const highestBid = bids.reduce((max, b) => parseFloat(b.amount) > parseFloat(max.amount) ? b : max, bids[0]);
+                isHighestBidder = highestBid.bidderId === currentUser.id;
+            }
+        } catch (error) {
+            // Ignore errors
+        }
+    }
+    
+    const myListingBadge = isMyListing 
+        ? '<span class="listing-badge badge-my-listing">My Listing</span>' 
+        : '';
+    const highestBidderBadge = isHighestBidder && !isMyListing
+        ? '<span class="listing-badge badge-highest-bidder">Highest Bid</span>' 
+        : '';
 
     card.innerHTML = `
-        <h3>${escapeHtml(listing.title)}</h3>
+        <h3><span>${escapeHtml(listing.title)}</span>${myListingBadge}${highestBidderBadge}</h3>
         <div class="description">${escapeHtml(listing.description || '')}</div>
         <div class="price">$${formatPrice(listing.currentPrice || listing.startingPrice || 0)}</div>
         <div class="meta">
@@ -108,7 +135,9 @@ function applyFilters() {
         search: document.getElementById('searchInput')?.value || undefined,
         minPrice: document.getElementById('minPriceInput')?.value || undefined,
         maxPrice: document.getElementById('maxPriceInput')?.value || undefined,
-        sortBy: document.getElementById('sortSelect')?.value || undefined
+        sortBy: document.getElementById('sortSelect')?.value || undefined,
+        includeEnded: document.getElementById('includeClosedCheckbox')?.checked ? true : undefined,
+        sellerId: document.getElementById('myListingsCheckbox')?.checked && currentUser ? currentUser.id : undefined
     };
 
     // Remove undefined values
@@ -126,6 +155,8 @@ function clearFilters() {
     document.getElementById('minPriceInput').value = '';
     document.getElementById('maxPriceInput').value = '';
     document.getElementById('sortSelect').value = 'newest';
+    document.getElementById('includeClosedCheckbox').checked = false;
+    document.getElementById('myListingsCheckbox').checked = false;
     currentFilters = {};
     loadListings();
 }
@@ -135,7 +166,13 @@ function formatPrice(price) {
 }
 
 function formatDate(date) {
-    return new Date(date).toLocaleString();
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
 
 function escapeHtml(text) {

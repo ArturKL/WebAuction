@@ -24,26 +24,28 @@
     </header>
 
     <div class="container">
-        <div id="listingContainer">
-            <div class="loading">Loading listing...</div>
-        </div>
+        <div class="listing-page-layout">
+            <div class="listing-left-column">
+                <div class="loading">Loading listing...</div>
+            </div>
 
-        <div class="bid-section" id="bidSection" style="display: none;">
-            <h2>Place a Bid</h2>
-            <form id="bidForm" class="bid-form">
-                <div class="form-group">
-                    <label for="bidAmount">Bid Amount</label>
-                    <input type="number" id="bidAmount" step="0.01" min="0" required>
-                    <div class="form-error" id="bidAmountError"></div>
+            <div class="listing-right-column">
+                <div class="bid-section" id="bidSection" style="display: none;">
+                    <form id="bidForm" class="bid-form">
+                        <div class="form-group">
+                            <label for="bidAmount">Bid Amount</label>
+                            <input type="number" id="bidAmount" step="0.01" min="0" required>
+                            <div class="form-error" id="bidAmountError"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Place Bid</button>
+                    </form>
                 </div>
-                <button type="submit" class="btn btn-primary">Place Bid</button>
-            </form>
-        </div>
-
-        <div class="bids-list" id="bidsList">
-            <h2>Bid History</h2>
-            <div id="bidsContainer">
-                <div class="loading">Loading bids...</div>
+                <div class="bids-list" id="bidsList">
+                    <h2>Bid History</h2>
+                    <div id="bidsContainer">
+                        <div class="loading">Loading bids...</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

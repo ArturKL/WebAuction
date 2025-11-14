@@ -22,5 +22,5 @@ public interface IListingRepository
     Task UpdateAsync(int id, ListingUpdate update, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);
     Task<IEnumerable<ListingRow>> GetExpiredActiveListingsAsync(CancellationToken ct);
-    Task CloseListingAsync(int listingId, int? winnerUserId, CancellationToken ct);
+    Task CloseListingAsync(int listingId, int? winnerUserId, decimal? winningAmount, CancellationToken ct);
 }

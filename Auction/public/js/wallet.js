@@ -72,7 +72,7 @@ function createTransactionItem(transaction) {
     const item = document.createElement('div');
     item.className = 'transaction-item';
     
-    const isPositive = transaction.type === 'deposit' || transaction.type === 'refund' || transaction.type === 'bid_refund';
+    const isPositive = transaction.amount > 0;
     const amountClass = isPositive ? 'positive' : 'negative';
     const amountPrefix = isPositive ? '+' : '-';
 
