@@ -31,8 +31,8 @@ public class LongPollingHub : ILongPollingHub
         var bag = _waiting.GetOrAdd(channel, _ => new ConcurrentBag<HttpContextEx>());
         bag.Add(ctx);
 
-        // timeout (30s)
-        _ = Task.Delay(300000, ctx.RequestAborted).ContinueWith(async _ =>
+        // timeout (10s)
+        _ = Task.Delay(10000, ctx.RequestAborted).ContinueWith(async _ =>
         {
             if (ctx.Response.OutputStream.CanWrite)
             {

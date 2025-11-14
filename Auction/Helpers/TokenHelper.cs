@@ -58,7 +58,7 @@ public class TokenHelper
             audience: "mydoimain.com",
             claims: claims,
             notBefore: DateTime.UtcNow,
-            expires: DateTime.UtcNow.AddHours(30), // TODO: change back to AddMinutes
+            expires: DateTime.UtcNow.AddHours(30),
             signingCredentials: creds
         );
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watchlist - Auction</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="/index.html" class="logo">Auction</a>
+            <ul class="nav-links">
+                <li><a href="/index.html">Browse</a></li>
+                <li><a href="/watchlist.html">Watchlist</a></li>
+                <li><a href="/create-listing.html">Create Listing</a></li>
+                <li><a href="/wallet.html">Wallet</a></li>
+                <li class="user-info">
+                    <span class="user-name" id="userName">Guest</span>
+                    <a href="/login.html" class="btn btn-outline" id="authLink">Login</a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>My Watchlist</h1>
+            <p>Listings you're watching</p>
+        </div>
+
+        <div id="watchlistContainer">
+            <div class="loading">Loading watchlist...</div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script type="module" src="/js/watchlist.js"></script>
+</body>
+</html>
+

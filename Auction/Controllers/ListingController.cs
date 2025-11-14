@@ -1,5 +1,6 @@
 using Auction.Core;
 using Auction.Database;
+using Auction.Helpers;
 using Auction.Models;
 
 namespace Auction.Controllers;
@@ -8,8 +9,9 @@ public class ListingController(IListingRepository listings, IBidRepository bids,
     : BaseController
 {
     [HttpGet("/api/listings")]
-    public async Task<IActionResult> List(ListingFilterDto filterDto)
+    public async Task<IActionResult> List()
     {
+        var filterDto = HttpContext.Request.ParseQueryString<ListingFilterDto>() ?? new ListingFilterDto();
         var filter = filterDto.ToFilter();
         var rows = await listings.ListAsync(filter, HttpContext.RequestAborted);
         return Ok(rows);

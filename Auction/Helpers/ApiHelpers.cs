@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -107,5 +108,77 @@ public static class ApiHelpers
     public static string? GetCookie(this HttpListenerRequest req, string name)
     {
         return req.Cookies[name]?.Value;
+    }
+
+    public static T? ParseQueryString<T>(this HttpListenerRequest req) where T : class, new()
+    {
+        var query = req.QueryString;
+        if (query.Count == 0)
+        {
+            return new T();
+        }
+
+        var instance = new T();
+        var properties = typeof(T).GetProperties();
+
+        foreach (var prop in properties)
+        {
+            var key = prop.Name;
+            // Try camelCase first (for frontend compatibility)
+            var queryValue = query[ToCamelCase(key)] ?? query[key];
+            
+            if (queryValue == null)
+                continue;
+
+            try
+            {
+                var value = ConvertValue(queryValue, prop.PropertyType);
+                if (value != null)
+                {
+                    prop.SetValue(instance, value);
+                }
+            }
+            catch
+            {
+                // Ignore conversion errors for optional parameters
+            }
+        }
+
+        return instance;
+    }
+
+    private static string ToCamelCase(string pascalCase)
+    {
+        if (string.IsNullOrEmpty(pascalCase) || char.IsLower(pascalCase[0]))
+            return pascalCase;
+
+        return char.ToLowerInvariant(pascalCase[0]) + pascalCase.Substring(1);
+    }
+
+    private static object? ConvertValue(string value, Type targetType)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        // Handle nullable types
+        var underlyingType = Nullable.GetUnderlyingType(targetType) ?? targetType;
+        var isNullable = targetType != underlyingType;
+
+        if (underlyingType == typeof(string))
+            return value;
+
+        if (underlyingType == typeof(int) && int.TryParse(value, out var intVal))
+            return intVal;
+
+        if (underlyingType == typeof(decimal) && decimal.TryParse(value, out var decimalVal))
+            return decimalVal;
+
+        if (underlyingType == typeof(bool) && bool.TryParse(value, out var boolVal))
+            return boolVal;
+
+        if (underlyingType == typeof(DateTime) && DateTime.TryParse(value, out var dateVal))
+            return dateVal;
+
+        return null;
     }
 }

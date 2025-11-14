@@ -1,19 +1,72 @@
+using Npgsql;
+
 namespace Auction.Database;
 
 public class WatchlistRepository : IWatchlistRepository
 {
-    public Task<IEnumerable<ListingRow>> GetWatchlistAsync(int userId, CancellationToken ct)
+    private readonly NpgsqlDataSource _ds;
+
+    public WatchlistRepository(NpgsqlDataSource ds)
     {
-        throw new NotImplementedException();
+        _ds = ds;
     }
 
-    public Task AddAsync(int userId, int listingId, CancellationToken ct)
+    public async Task<IEnumerable<ListingRow>> GetWatchlistAsync(int userId, CancellationToken ct)
     {
-        throw new NotImplementedException();
+        const string sql = @"
+            SELECT l.id, l.seller_id, l.title, l.description, get_current_price(l.id), l.end_time, l.status
+            FROM watchlist w
+            INNER JOIN listings l ON w.listing_id = l.id
+            WHERE w.user_id = @userId
+            ORDER BY w.added_at DESC";
+
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("userId", userId);
+
+        var results = new List<ListingRow>();
+        await using var rd = await cmd.ExecuteReaderAsync(ct);
+        while (await rd.ReadAsync(ct))
+        {
+            results.Add(new ListingRow
+            {
+                Id = rd.GetInt32(0),
+                SellerId = rd.GetInt32(1),
+                Title = rd.GetString(2),
+                Description = rd.GetString(3),
+                CurrentPrice = rd.IsDBNull(4) ? null : rd.GetDecimal(4),
+                EndTime = rd.GetDateTime(5),
+                Status = rd.GetString(6)
+            });
+        }
+
+        return results;
     }
 
-    public Task RemoveAsync(int userId, int listingId, CancellationToken ct)
+    public async Task AddAsync(int userId, int listingId, CancellationToken ct)
     {
-        throw new NotImplementedException();
+        const string sql = @"
+            INSERT INTO watchlist (user_id, listing_id)
+            VALUES (@userId, @listingId)
+            ON CONFLICT (user_id, listing_id) DO NOTHING";
+
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("userId", userId);
+        cmd.Parameters.AddWithValue("listingId", listingId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task RemoveAsync(int userId, int listingId, CancellationToken ct)
+    {
+        const string sql = @"
+            DELETE FROM watchlist
+            WHERE user_id = @userId AND listing_id = @listingId";
+
+        await using var conn = await _ds.OpenConnectionAsync(ct);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("userId", userId);
+        cmd.Parameters.AddWithValue("listingId", listingId);
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 }

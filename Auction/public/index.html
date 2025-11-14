@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auction - Browse Listings</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="/index.html" class="logo">Auction</a>
+            <ul class="nav-links">
+                <li><a href="/index.html">Browse</a></li>
+                <li><a href="/watchlist.html">Watchlist</a></li>
+                <li><a href="/create-listing.html">Create Listing</a></li>
+                <li><a href="/wallet.html">Wallet</a></li>
+                <li class="user-info">
+                    <span class="user-name" id="userName">Guest</span>
+                    <a href="/login.html" class="btn btn-outline" id="authLink">Login</a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Browse Auctions</h1>
+            <p>Discover amazing items up for auction</p>
+        </div>
+
+        <div class="filters">
+            <div class="filters-grid">
+                <div class="form-group">
+                    <label for="searchInput">Search</label>
+                    <input type="text" id="searchInput" placeholder="Search listings...">
+                </div>
+                <div class="form-group">
+                    <label for="minPriceInput">Min Price</label>
+                    <input type="number" id="minPriceInput" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="maxPriceInput">Max Price</label>
+                    <input type="number" id="maxPriceInput" placeholder="1000.00" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="sortSelect">Sort By</label>
+                    <select id="sortSelect">
+                        <option value="newest">Newest First</option>
+                        <option value="price_asc">Price: Low to High</option>
+                        <option value="price_desc">Price: High to Low</option>
+                        <option value="ending_soon">Ending Soon</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filters-actions">
+                <button class="btn btn-primary" onclick="applyFilters()">Apply Filters</button>
+                <button class="btn btn-outline" onclick="clearFilters()">Clear</button>
+            </div>
+        </div>
+
+        <div id="listingsContainer">
+            <div class="loading">Loading listings...</div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script type="module" src="/js/index.js"></script>
+</body>
+</html>
+

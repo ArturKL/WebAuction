@@ -44,19 +44,33 @@ public class ListingRepository : IListingRepository
 
         if (filter.MinPrice.HasValue)
         {
-            sql.Append(" AND starting_price >= @minPrice");
+            sql.Append(" AND get_current_price(id) >= @minPrice");
             parameters.Add(new NpgsqlParameter("minPrice", filter.MinPrice.Value));
         }
 
         if (filter.MaxPrice.HasValue)
         {
-            sql.Append(" AND starting_price <= @maxPrice");
+            sql.Append(" AND get_current_price(id) <= @maxPrice");
             parameters.Add(new NpgsqlParameter("maxPrice", filter.MaxPrice.Value));
         }
 
         // Sorting
-        sql.Append(" ORDER BY created_at DESC");
-        // TODO: add sort by price, ending soon, etc. based on filter.SortBy
+        switch (filter.SortBy?.ToLowerInvariant())
+        {
+            case "price_asc":
+                sql.Append(" ORDER BY get_current_price(id) ASC, created_at DESC");
+                break;
+            case "price_desc":
+                sql.Append(" ORDER BY get_current_price(id) DESC, created_at DESC");
+                break;
+            case "ending_soon":
+                sql.Append(" ORDER BY end_time ASC, created_at DESC");
+                break;
+            case "newest":
+            default:
+                sql.Append(" ORDER BY created_at DESC");
+                break;
+        }
 
         // Pagination
         sql.Append(" OFFSET @offset LIMIT @limit");
