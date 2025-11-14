@@ -1,0 +1,29 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# 
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auction", "Auction\Auction.csproj", "{0D36897A-B1AB-4E23-B1F0-58A4BFE5A6B9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DIContainer", "DIContainer\DIContainer.csproj", "{8FC53FE3-BAE7-4590-8B0A-39C0BCF40799}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auction.Tests", "Auction.Tests\Auction.Tests.csproj", "{B9B2D899-EF33-4645-AC8C-A04EB0CAB62B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0D36897A-B1AB-4E23-B1F0-58A4BFE5A6B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0D36897A-B1AB-4E23-B1F0-58A4BFE5A6B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0D36897A-B1AB-4E23-B1F0-58A4BFE5A6B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0D36897A-B1AB-4E23-B1F0-58A4BFE5A6B9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8FC53FE3-BAE7-4590-8B0A-39C0BCF40799}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8FC53FE3-BAE7-4590-8B0A-39C0BCF40799}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8FC53FE3-BAE7-4590-8B0A-39C0BCF40799}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8FC53FE3-BAE7-4590-8B0A-39C0BCF40799}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B9B2D899-EF33-4645-AC8C-A04EB0CAB62B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B9B2D899-EF33-4645-AC8C-A04EB0CAB62B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B9B2D899-EF33-4645-AC8C-A04EB0CAB62B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B9B2D899-EF33-4645-AC8C-A04EB0CAB62B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
