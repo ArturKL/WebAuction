@@ -25,13 +25,14 @@ public class AuctionClosingService : BackgroundService
                 using var scope = _sp.CreateScope();
                 var listings = scope.ServiceProvider.GetRequiredService<IListingRepository>();
                 var bids = scope.ServiceProvider.GetRequiredService<IBidRepository>();
+                var watchlist = scope.ServiceProvider.GetRequiredService<IWatchlistRepository>();
                 var hub = scope.ServiceProvider.GetRequiredService<ILongPollingHub>();
 
                 var expired = await listings.GetExpiredActiveListingsAsync(ct);
 
                 foreach (var listing in expired)
                 {
-                    await CloseListing(listing, bids, listings, hub, ct);
+                    await CloseListing(listing, bids, listings, watchlist, hub, ct);
                 }
             }
             catch (Exception ex)
@@ -47,6 +48,7 @@ public class AuctionClosingService : BackgroundService
         ListingRow listing,
         IBidRepository bids,
         IListingRepository listings,
+        IWatchlistRepository watchlist,
         ILongPollingHub hub,
         CancellationToken ct)
     {
@@ -78,6 +80,20 @@ public class AuctionClosingService : BackgroundService
                 listing = listing,
                 content = $"Congratulations! You won the auction for '{listing.Title}' with a bid of ${highest.Amount:F2}"
             });
+        }
+        
+        var watchlistUserIds = await watchlist.GetWatchlistUserIdsAsync(listing.Id, ct);
+        foreach (var watchlistUserId in watchlistUserIds)
+        {
+            if (watchlistUserId != highest?.BidderId && watchlistUserId != listing.SellerId)
+            {
+                hub.Publish($"user:{watchlistUserId}", new
+                {
+                    type = "notification",
+                    listing = listing,
+                    content = $"Listing {listing.Title} closed (in your watchlist)"
+                });
+            }
         }
     }
 }

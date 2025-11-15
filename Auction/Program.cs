@@ -61,7 +61,7 @@ var cts = new CancellationTokenSource();
 // Start background services
 await hostedManager.StartAsync(cts.Token);
 
-var server = new HttpServer("http://localhost:5000/", pipeline, sp, maxConcurrentRequests);
+var server = new HttpServer("http://localhost:5001/", pipeline, sp, maxConcurrentRequests);
 await server.StartAsync(cts);
 
 // Stop background services on exit

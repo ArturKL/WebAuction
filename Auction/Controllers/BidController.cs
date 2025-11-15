@@ -50,7 +50,7 @@ public class BidController(IBidRepository bids, IListingRepository listings, IWa
                 });
             }
 
-            // Notify users who have this listing in their watchlist (but not the bidder, owner, or previous bidder)
+            // Notify users who have this listing in their watchlist
             var watchlistUserIds = await watchlist.GetWatchlistUserIdsAsync(listingId, HttpContext.RequestAborted);
             foreach (var watchlistUserId in watchlistUserIds)
             {
