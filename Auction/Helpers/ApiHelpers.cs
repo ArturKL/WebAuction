@@ -72,7 +72,10 @@ public static class ApiHelpers
     public static User? GetUser(this HttpListenerRequest req)
     {
         var auth = req.Headers["Authorization"];
-        if (string.IsNullOrEmpty(auth) || !auth.StartsWith("Bearer ")) return null;
+        if (string.IsNullOrEmpty(auth) || !auth.StartsWith("Bearer "))
+        {
+            return null;
+        }
         var token = auth["Bearer ".Length..].Trim();
         var claimsPrincipal = TokenHelper.ValidateAccessToken(token);
         if (claimsPrincipal == null)

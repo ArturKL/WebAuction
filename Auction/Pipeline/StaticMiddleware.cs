@@ -22,7 +22,7 @@ public sealed class StaticMiddleware(string root) : BaseMiddleware
         var filePath = Path.Combine(root, localPath);
         if (!File.Exists(filePath))
         {
-            await next(); // если нет файла, передаем управление дальше (404 обработает ErrorMiddleware)
+            await next();
             return;
         }
 
